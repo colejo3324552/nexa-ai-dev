@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#212121">
+  <meta name="description" content="NEXA AI - Your personal AI assistant.">
+  <title>NEXA AI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <div class="brand">
+          <div class="brand-icon">N</div>
+          <span>NEXA</span>
+        </div>
+        <button class="icon-button close-sidebar" id="closeSidebar">×</button>
+      </div>
+
+      <button class="new-chat" id="newChat">
+        <span>＋</span> New chat
+      </button>
+
+      <div class="history-heading">
+        <div class="sidebar-label">YOUR CHATS</div>
+      </div>
+
+      <div class="chat-history" id="chatHistory">
+        <div class="history-empty">Your conversations will appear here.</div>
+      </div>
+
+      <div class="sidebar-label assistant-label">YOUR ASSISTANT</div>
+
+      <div class="assistant-info">
+        <div class="mini-logo">N</div>
+        <div>
+          <strong>NEXA AI</strong>
+          <small>General AI assistant</small>
+        </div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="status-dot"></div>
+        <span>AI assistant</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-button menu-button" id="menuButton">☰</button>
+        <div class="mobile-brand">NEXA <span>AI</span></div>
+        <div class="topbar-right">
+          <span class="model-label">NEXA Assistant</span>
+        </div>
+      </header>
+
+      <section class="chat-area" id="chatArea">
+        <div class="welcome" id="welcome">
+          <div class="welcome-logo">N</div>
+          <h1>What can I help you with?</h1>
+          <p>Ask NEXA anything. Let's figure it out together.</p>
+
+          <div class="suggestions">
+            <button class="suggestion" data-prompt="Explain how artificial intelligence works.">
+              <span>🧠</span>
+              <strong>Artificial intelligence</strong>
+              <small>How does AI actually work?</small>
+            </button>
+
+            <button class="suggestion" data-prompt="Give me five interesting science facts.">
+              <span>🔬</span>
+              <strong>Science and discovery</strong>
+              <small>Teach me something interesting</small>
+            </button>
+
+            <button class="suggestion" data-prompt="Help me come up with a creative project idea.">
+              <span>💡</span>
+              <strong>Creative ideas</strong>
+              <small>Let's brainstorm something</small>
+            </button>
+
+            <button class="suggestion" data-prompt="Explain how computers and the internet work.">
+              <span>💻</span>
+              <strong>Technology</strong>
+              <small>Explore the digital world</small>
+            </button>
+          </div>
+        </div>
+
+        <div class="messages" id="messages"></div>
+      </section>
+
+      <footer class="composer-area">
+        <form class="composer" id="chatForm">
+          <textarea
+            id="userInput"
+            placeholder="Message NEXA..."
+            rows="1"
+            maxlength="4000"
+            aria-label="Message NEXA"
+          ></textarea>
+          <button type="submit" id="sendButton" aria-label="Send message">
+            ↑
+          </button>
+        </form>
+        <p class="disclaimer">
+          NEXA can make mistakes. Check important information.
+        </p>
+      </footer>
+    </main>
+  </div>
+
+  <div class="overlay" id="overlay"></div>
+
+<script src="config.js"></script>
+<script src="script.js"></script>
+<script src="location.js"></script>
+</body>
+</html>
