@@ -1,5 +1,6 @@
+
 // ================================================
-// NEXA AI - MAIN FRONTEND SCRIPT
+// NEXA AI - MAIN FRONTEND SCRIPT (V1.1 DEV)
 // ================================================
 
 // --------------------------------
@@ -24,8 +25,9 @@ const chatHistory = document.getElementById("chatHistory");
 // SETTINGS
 // --------------------------------
 
-const STORAGE_KEY = "nexa_chat_history";
-const CURRENT_CHAT_KEY = "nexa_current_chat";
+// Separate storage for NEXA V1.1 development.
+const STORAGE_KEY = "nexa_dev_chat_history";
+const CURRENT_CHAT_KEY = "nexa_dev_current_chat";
 
 const MAX_CHATS = 100;
 const MAX_TITLE_LENGTH = 42;
@@ -284,6 +286,7 @@ function renderHistory() {
         chatHistory.appendChild(item);
     });
 }
+
 function openChat(id) {
     if (busy) return;
 
@@ -461,7 +464,6 @@ function addSources(container, sources) {
 // MARKDOWN + COPYABLE CONTENT
 // --------------------------------
 
-// Safely render inline Markdown without inserting raw HTML.
 function renderInlineMarkdown(text, parent) {
     const pattern = /(\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|__([^_]+)__|\*([^*\n]+)\*|_([^_\n]+)_)/g;
     let lastIndex = 0;
@@ -556,7 +558,7 @@ function appendCopyPanel(parent, label, content, language = "") {
     panel.className = "nexa-copy-panel";
 
     const header = document.createElement("div");
-        header.className = "nexa-copy-header";
+    header.className = "nexa-copy-header";
 
     const title = document.createElement("span");
     title.className = "nexa-copy-label";
@@ -610,8 +612,6 @@ function renderMarkdown(content, parent) {
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
 
-        // Special copy panel for standalone writing such as speeches,
-        // essays, emails, prompts, and other ready-to-use text.
         const copyStart = line.match(/^:::copy(?:\s+(.+))?\s*$/i);
         if (copyStart) {
             flushParagraph();
@@ -633,7 +633,6 @@ function renderMarkdown(content, parent) {
             continue;
         }
 
-        // Fenced code blocks get their own copy button.
         const codeStart = line.match(/^```([\w+-]*)\s*$/);
         if (codeStart) {
             flushParagraph();
@@ -864,8 +863,6 @@ async function typeMessage(content, sources = []) {
         await sleep(delay);
     }
 
-    // Once typing finishes, replace the temporary plain text with
-    // the formatted, safe Markdown version.
     text.innerHTML = "";
     renderMarkdown(content, text);
     addSources(text, sources);
@@ -873,6 +870,7 @@ async function typeMessage(content, sources = []) {
     scrollToBottom();
     return row;
 }
+
 // --------------------------------
 // API CONNECTION
 // --------------------------------
@@ -1155,4 +1153,3 @@ function initialize() {
 }
 
 initialize();
-  
