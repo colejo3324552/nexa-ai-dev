@@ -1,4 +1,3 @@
-
 // ================================================
 // NEXA AI - MAIN FRONTEND SCRIPT
 // ================================================
@@ -401,12 +400,14 @@ function createMessageRow(role) {
 
     if (role === "assistant") {
         const avatar = document.createElement("div");
-
         avatar.className = "message-avatar";
         avatar.textContent = "N";
-
         row.appendChild(avatar);
     }
+
+    const body = document.createElement("div");
+    body.className = "message-body";
+    row.appendChild(body);
 
     return row;
 }
@@ -479,6 +480,7 @@ function renderInlineMarkdown(text, parent) {
         if (match[2] && match[3]) {
             try {
                 const url = new URL(match[3]);
+
                 if (["http:", "https:"].includes(url.protocol)) {
                     element = document.createElement("a");
                     element.href = url.href;
@@ -531,13 +533,17 @@ function makeCopyButton(copyText) {
                 temporary.style.opacity = "0";
                 document.body.appendChild(temporary);
                 temporary.select();
+
                 const copied = document.execCommand("copy");
+
                 temporary.remove();
+
                 if (!copied) throw new Error("Copy failed");
             }
 
             button.textContent = "Copied!";
             button.classList.add("copied");
+
         } catch (error) {
             button.textContent = "Couldn't copy";
         }
@@ -569,7 +575,9 @@ function appendCopyPanel(parent, label, content, language = "") {
     pre.className = "nexa-copy-content";
 
     const code = document.createElement("code");
+
     if (language) code.className = `language-${language}`;
+
     code.textContent = content;
 
     pre.appendChild(code);
@@ -578,7 +586,10 @@ function appendCopyPanel(parent, label, content, language = "") {
 }
 
 function renderMarkdown(content, parent) {
-    const lines = String(content || "").replace(/\r\n?/g, "\n").split("\n");
+    const lines = String(content || "")
+        .replace(/\r\n?/g, "\n")
+        .split("\n");
+
     let paragraph = [];
     let list = null;
     let listType = "";
@@ -586,24 +597,32 @@ function renderMarkdown(content, parent) {
 
     function flushParagraph() {
         if (!paragraph.length) return;
+
         const p = document.createElement("p");
+
         renderInlineMarkdown(paragraph.join(" "), p);
         parent.appendChild(p);
+
         paragraph = [];
     }
 
     function flushList() {
         if (!list) return;
+
         parent.appendChild(list);
+
         list = null;
         listType = "";
     }
 
     function flushQuote() {
         if (!quoteLines.length) return;
+
         const quote = document.createElement("blockquote");
+
         renderMarkdown(quoteLines.join("\n"), quote);
         parent.appendChild(quote);
+
         quoteLines = [];
     }
 
@@ -611,13 +630,16 @@ function renderMarkdown(content, parent) {
         const line = lines[i];
 
         const copyStart = line.match(/^:::copy(?:\s+(.+))?\s*$/i);
+
         if (copyStart) {
             flushParagraph();
             flushList();
             flushQuote();
 
             const copiedLines = [];
+
             i++;
+
             while (i < lines.length && !/^:::\s*$/.test(lines[i])) {
                 copiedLines.push(lines[i]);
                 i++;
@@ -628,17 +650,21 @@ function renderMarkdown(content, parent) {
                 (copyStart[1] || "Copyable text").trim(),
                 copiedLines.join("\n").trim()
             );
+
             continue;
         }
 
         const codeStart = line.match(/^```([\w+-]*)\s*$/);
+
         if (codeStart) {
             flushParagraph();
             flushList();
             flushQuote();
 
             const codeLines = [];
+
             i++;
+
             while (i < lines.length && !/^```\s*$/.test(lines[i])) {
                 codeLines.push(lines[i]);
                 i++;
@@ -646,7 +672,9 @@ function renderMarkdown(content, parent) {
 
             const language = (codeStart[1] || "").toLowerCase();
             const label = language ? language.toUpperCase() : "CODE";
+
             appendCopyPanel(parent, label, codeLines.join("\n"), language);
+
             continue;
         }
 
@@ -658,6 +686,7 @@ function renderMarkdown(content, parent) {
         }
 
         const heading = line.match(/^(#{1,6})\s+(.+)$/);
+
         if (heading) {
             flushParagraph();
             flushList();
@@ -665,16 +694,21 @@ function renderMarkdown(content, parent) {
 
             const level = Math.min(heading[1].length, 4);
             const h = document.createElement(`h${level}`);
+
             renderInlineMarkdown(heading[2], h);
             parent.appendChild(h);
+
             continue;
         }
 
         if (/^\s*>\s?/.test(line)) {
             flushParagraph();
             flushList();
+
             quoteLines.push(line.replace(/^\s*>\s?/, ""));
+
             continue;
+
         } else {
             flushQuote();
         }
@@ -684,17 +718,21 @@ function renderMarkdown(content, parent) {
 
         if (unordered || ordered) {
             flushParagraph();
+
             const type = ordered ? "ol" : "ul";
 
             if (!list || listType !== type) {
                 flushList();
+
                 list = document.createElement(type);
                 listType = type;
             }
 
             const item = document.createElement("li");
+
             renderInlineMarkdown((unordered || ordered)[1], item);
             list.appendChild(item);
+
             continue;
         }
 
@@ -708,62 +746,312 @@ function renderMarkdown(content, parent) {
 }
 
 // --------------------------------
+// MESSAGE ACTION ICONS
+// --------------------------------
+
+function createActionIcon(name) {
+    const icons = {
+        edit: `
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 20h9"/>
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/>
+            </svg>
+        `,
+        retry: `
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 7v5h-5"/>
+                <path d="M4.93 19.07A9 9 0 0 0 19.07 4.93L20 7"/>
+                <path d="M4 17v-5h5"/>
+                <path d="M19.07 4.93A9 9 0 0 0 4.93 19.07L4 17"/>
+            </svg>
+        `,
+        report: `
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 21V4"/>
+                <path d="M5 4c5-4 9 4 14 0v11c-5 4-9-4-14 0"/>
+            </svg>
+        `
+    };
+
+    const wrapper = document.createElement("span");
+    wrapper.innerHTML = icons[name];
+
+    return wrapper.firstElementChild;
+}
+
+// --------------------------------
+// MESSAGE ACTION STYLES
+// --------------------------------
+
+function injectMessageActionStyles() {
+    if (document.getElementById("nexa-message-action-styles")) return;
+
+    const style = document.createElement("style");
+
+    style.id = "nexa-message-action-styles";
+
+    style.textContent = `
+        .message-body {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            max-width: min(85%, 760px);
+        }
+
+        .message.user .message-body {
+            align-items: flex-end;
+        }
+
+        .message.assistant .message-body {
+            align-items: flex-start;
+        }
+
+        .nexa-message-actions {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            margin-top: 7px;
+            min-height: 25px;
+            width: 100%;
+        }
+
+        .message.user .nexa-message-actions {
+            justify-content: flex-end;
+        }
+
+        .message.assistant .nexa-message-actions {
+            justify-content: flex-start;
+        }
+
+        .nexa-message-action {
+            width: 27px;
+            height: 27px;
+            padding: 5px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--muted, #9299a6);
+            cursor: pointer;
+            opacity: .72;
+            transition:
+                color .15s ease,
+                background .15s ease,
+                opacity .15s ease,
+                transform .15s ease;
+        }
+
+        .nexa-message-action:hover {
+            opacity: 1;
+            background: rgba(130, 145, 170, .13);
+            color: var(--text, #e8ebf1);
+        }
+
+        .nexa-message-action:focus-visible {
+            outline: 2px solid #7298ff;
+            outline-offset: 2px;
+            opacity: 1;
+        }
+
+        .nexa-message-action svg {
+            width: 16px;
+            height: 16px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .nexa-message-action.report:hover {
+            color: #ff555d;
+            background: rgba(255, 70, 80, .11);
+        }
+
+        .nexa-message-action.retry:hover {
+            color: #8fb2ff;
+        }
+
+        .nexa-message-action.edit:hover {
+            color: #8fb2ff;
+        }
+
+        .nexa-message-action:disabled {
+            opacity: .35;
+            cursor: not-allowed;
+        }
+
+        .nexa-message-action.retry.spinning svg {
+            animation: nexaRetrySpin .65s linear infinite;
+        }
+
+        @keyframes nexaRetrySpin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .nexa-edit-wrap {
+            width: 100%;
+            margin-top: 8px;
+        }
+
+        .nexa-edit-input {
+            width: 100%;
+            min-height: 76px;
+            resize: vertical;
+            padding: 10px 12px;
+            border: 1px solid var(--border, #343a46);
+            border-radius: 10px;
+            background: var(--surface, #171a20);
+            color: var(--text, #f1f3f7);
+            font: inherit;
+            line-height: 1.5;
+            box-sizing: border-box;
+        }
+
+        .nexa-edit-controls {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 7px;
+        }
+
+        .nexa-edit-controls button {
+            border: 1px solid var(--border, #343a46);
+            border-radius: 7px;
+            padding: 6px 11px;
+            background: transparent;
+            color: var(--text, #f1f3f7);
+            font: inherit;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .nexa-edit-controls button.save {
+            background: #315fbd;
+            border-color: #315fbd;
+            color: white;
+        }
+
+        .nexa-edit-controls button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+    `;
+
+    document.head.appendChild(style);
+}
+
+// --------------------------------
 // MESSAGE ACTION BUTTONS
 // --------------------------------
 
-function addMessageActions(row, role, messageIndex = -1, failed = false) {
+function addMessageActions(row, role, messageIndex, failedUserIndex = null) {
     const actions = document.createElement("div");
+
     actions.className = "nexa-message-actions";
 
     if (role === "user") {
-        const editButton = document.createElement("button");
-        editButton.type = "button";
-        editButton.className = "nexa-message-action";
-        editButton.textContent = "Edit";
-        editButton.addEventListener("click", () => openMessageEditor(messageIndex, row));
-        actions.appendChild(editButton);
-    }
+        const edit = document.createElement("button");
 
-    if (role === "assistant") {
-        const retryButton = document.createElement("button");
-        retryButton.type = "button";
-        retryButton.className = "nexa-message-action";
-        retryButton.textContent = "Retry";
-        retryButton.disabled = messageIndex < 0;
-        retryButton.addEventListener("click", () => {
-            if (failed) retryFailedMessage(messageIndex);
-            else retryAssistantMessage(messageIndex);
+        edit.type = "button";
+        edit.className = "nexa-message-action edit";
+        edit.setAttribute("aria-label", "Edit message");
+        edit.title = "Edit message";
+        edit.appendChild(createActionIcon("edit"));
+
+        edit.addEventListener("click", () => {
+            openMessageEditor(messageIndex, row);
         });
-        actions.appendChild(retryButton);
 
-        if (!failed) {
-            const reportButton = document.createElement("button");
-            reportButton.type = "button";
-            reportButton.className = "nexa-message-action nexa-report-action";
-            reportButton.textContent = "Report";
-            reportButton.addEventListener("click", () => reportMessage(messageIndex));
-            actions.appendChild(reportButton);
+        actions.appendChild(edit);
+
+    } else {
+        const retry = document.createElement("button");
+
+        retry.type = "button";
+        retry.className = "nexa-message-action retry";
+        retry.setAttribute("aria-label", "Retry response");
+        retry.title = "Retry response";
+        retry.appendChild(createActionIcon("retry"));
+
+        retry.addEventListener("click", () => {
+            if (busy) return;
+
+            retry.classList.add("spinning");
+
+            if (failedUserIndex !== null) {
+                retryFailedMessage(failedUserIndex);
+            } else {
+                retryAssistantMessage(messageIndex);
+            }
+        });
+
+        actions.appendChild(retry);
+
+        if (failedUserIndex === null) {
+            const report = document.createElement("button");
+
+            report.type = "button";
+            report.className = "nexa-message-action report";
+            report.setAttribute("aria-label", "Report response");
+            report.title = "Report response";
+            report.appendChild(createActionIcon("report"));
+
+            report.addEventListener("click", () => {
+                reportMessage(messageIndex);
+            });
+
+            actions.appendChild(report);
         }
     }
 
-    if (actions.children.length) row.appendChild(actions);
+    const body = row.querySelector(".message-body") || row;
+
+    body.appendChild(actions);
 }
 
-function addMessage(role, content, sources = [], messageIndex = -1, failed = false) {
+// --------------------------------
+// ADD MESSAGE
+// --------------------------------
+
+function addMessage(
+    role,
+    content,
+    sources = [],
+    messageIndex = -1,
+    failedUserIndex = null
+) {
     const row = createMessageRow(role);
+
     const text = document.createElement("div");
-
     text.className = "message-content";
-    renderMarkdown(content, text);
-    row.appendChild(text);
 
-    if (role === "assistant") addSources(text, sources);
-    addMessageActions(row, role, messageIndex, failed);
+    renderMarkdown(content, text);
+
+    const body = row.querySelector(".message-body") || row;
+
+    body.appendChild(text);
+
+    if (role === "assistant") {
+        addSources(text, sources);
+    }
+
+    addMessageActions(row, role, messageIndex, failedUserIndex);
 
     messagesContainer.appendChild(row);
+
     scrollToBottom();
+
     return row;
 }
+
+// --------------------------------
+// RENDER MESSAGES
+// --------------------------------
 
 function renderMessages() {
     if (!messagesContainer || !welcome) return;
@@ -790,130 +1078,169 @@ function renderMessages() {
 }
 
 // --------------------------------
-// MESSAGE ACTIONS: EDIT / RETRY / REPORT
+// EDIT MESSAGE
 // --------------------------------
 
-function injectMessageActionStyles() {
-    if (document.getElementById("nexaMessageActionStyles")) return;
-
-    const style = document.createElement("style");
-    style.id = "nexaMessageActionStyles";
-    style.textContent = `
-      .nexa-message-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 2px 42px}
-      .message.user .nexa-message-actions{justify-content:flex-end;margin:8px 4px 2px 0}
-      .nexa-message-action{border:1px solid var(--border-color,rgba(140,140,140,.28));background:transparent;color:var(--text-secondary,var(--text-color,#888));border-radius:8px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer;transition:background .15s,border-color .15s}
-      .nexa-message-action:hover{background:var(--hover-bg,rgba(140,140,140,.12));border-color:var(--accent-color,#888)}
-      .nexa-message-action:disabled{opacity:.4;cursor:not-allowed}
-      .nexa-report-action:hover{border-color:#d97757;color:#d97757}
-      .nexa-edit-box{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px 42px;max-width:min(680px,calc(100% - 48px))}
-      .nexa-edit-box textarea{width:100%;min-height:90px;resize:vertical;padding:10px;border:1px solid var(--border-color,rgba(140,140,140,.35));border-radius:10px;background:var(--input-bg,transparent);color:inherit;font:inherit;box-sizing:border-box}
-      .nexa-edit-controls{display:flex;gap:8px;justify-content:flex-end}
-      .nexa-edit-controls button{border:1px solid var(--border-color,rgba(140,140,140,.28));background:transparent;color:inherit;border-radius:8px;padding:7px 12px;cursor:pointer}
-      .nexa-edit-controls .nexa-edit-send{background:var(--accent-color,#555);color:white;border-color:transparent}
-      .nexa-message-actions button:focus-visible,.nexa-edit-controls button:focus-visible{outline:2px solid var(--accent-color,#888);outline-offset:2px}
-    `;
-    document.head.appendChild(style);
-}
-
 function openMessageEditor(index, row) {
-    if (busy || !Number.isInteger(index) || !conversation[index] || conversation[index].role !== "user") return;
+    if (
+        busy ||
+        !conversation[index] ||
+        conversation[index].role !== "user"
+    ) {
+        return;
+    }
 
-    const existing = row.querySelector(".nexa-edit-box");
+    const existing = row.querySelector(".nexa-edit-wrap");
+
     if (existing) return;
 
-    const editor = document.createElement("div");
-    editor.className = "nexa-edit-box";
+    const wrap = document.createElement("div");
+    wrap.className = "nexa-edit-wrap";
 
     const textarea = document.createElement("textarea");
+
+    textarea.className = "nexa-edit-input";
+    textarea.maxLength = 4000;
     textarea.value = conversation[index].content;
-    textarea.setAttribute("aria-label", "Edit your message");
 
     const controls = document.createElement("div");
     controls.className = "nexa-edit-controls";
 
     const cancel = document.createElement("button");
+
     cancel.type = "button";
     cancel.textContent = "Cancel";
-    cancel.addEventListener("click", () => editor.remove());
 
-    const send = document.createElement("button");
-    send.type = "button";
-    send.className = "nexa-edit-send";
-    send.textContent = "Save & resend";
-    send.addEventListener("click", () => {
-        const revised = textarea.value.trim();
-        if (!revised) {
-            alert("Your message cannot be empty.");
-            return;
-        }
-        if (revised.length > 4000) {
-            alert("Please keep your message under 4,000 characters.");
-            return;
-        }
-
-        conversation = conversation.slice(0, index + 1);
-        conversation[index] = { role: "user", content: revised };
-        updateCurrentChat();
-        renderMessages();
-        generateResponse();
+    cancel.addEventListener("click", () => {
+        wrap.remove();
     });
 
-    controls.append(cancel, send);
-    editor.append(textarea, controls);
-    row.appendChild(editor);
+    const save = document.createElement("button");
+
+    save.type = "button";
+    save.className = "save";
+    save.textContent = "Save & resend";
+
+    save.addEventListener("click", async () => {
+        const updated = textarea.value.trim();
+
+        if (!updated) {
+            textarea.focus();
+            return;
+        }
+
+        if (busy) return;
+
+        conversation = conversation.slice(0, index + 1);
+
+        conversation[index] = {
+            role: "user",
+            content: updated
+        };
+
+        updateCurrentChat();
+        renderMessages();
+
+        await requestAssistantResponse(updated);
+    });
+
+    controls.append(cancel, save);
+
+    wrap.append(textarea, controls);
+
+    (row.querySelector(".message-body") || row).appendChild(wrap);
+
     textarea.focus();
-    textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+
+    textarea.setSelectionRange(
+        textarea.value.length,
+        textarea.value.length
+    );
+
+    scrollToBottom();
 }
+
+// --------------------------------
+// RETRY RESPONSE
+// --------------------------------
 
 async function retryAssistantMessage(index) {
-    if (busy || !Number.isInteger(index) || !conversation[index] || conversation[index].role !== "assistant") return;
-
-    conversation = conversation.slice(0, index);
-    updateCurrentChat();
-    renderMessages();
-    await generateResponse();
-}
-
-async function retryFailedMessage(userIndex) {
-    if (busy || !Number.isInteger(userIndex) || !conversation[userIndex] || conversation[userIndex].role !== "user") return;
-
-    conversation = conversation.slice(0, userIndex + 1);
-    updateCurrentChat();
-    renderMessages();
-    await generateResponse();
-}
-
-async function reportMessage(index) {
-    const message = conversation[index];
-    if (!message || message.role !== "assistant") return;
-
-    const reason = prompt(
-        "Why are you reporting this NEXA response?\n\nExamples: inaccurate, unsafe, irrelevant, broken formatting, or other."
-    );
-    if (reason === null) return;
-
-    const trimmedReason = reason.trim();
-    if (!trimmedReason) {
-        alert("Please enter a short reason so the report is useful.");
+    if (
+        busy ||
+        !conversation[index] ||
+        conversation[index].role !== "assistant"
+    ) {
         return;
     }
 
+    conversation = conversation.slice(0, index);
+
+    updateCurrentChat();
+    renderMessages();
+
+    const lastUser = [...conversation]
+        .reverse()
+        .find(message => message.role === "user");
+
+    if (lastUser) {
+        await requestAssistantResponse(lastUser.content);
+    }
+}
+
+async function retryFailedMessage(userIndex) {
+    if (
+        busy ||
+        !conversation[userIndex] ||
+        conversation[userIndex].role !== "user"
+    ) {
+        return;
+    }
+
+    conversation = conversation.slice(0, userIndex + 1);
+
+    updateCurrentChat();
+    renderMessages();
+
+    await requestAssistantResponse(conversation[userIndex].content);
+}
+
+// --------------------------------
+// REPORT RESPONSE
+// --------------------------------
+
+async function reportMessage(index) {
+    const message = conversation[index];
+
+    if (!message || message.role !== "assistant") return;
+
+    const reason = window.prompt(
+        "Why are you reporting this response?"
+    );
+
+    if (!reason || !reason.trim()) return;
+
     const apiUrl = getApiUrl();
+
     if (!apiUrl) {
-        alert("NEXA's backend URL is not configured.");
+        window.alert("NEXA backend is not configured.");
         return;
     }
 
     try {
         const response = await fetch(apiUrl, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
             body: JSON.stringify({
                 action: "report",
+
                 report: {
-                    reason: trimmedReason.slice(0, 1000),
-                    message: message.content.slice(0, 4000),
-                    chatTitle: getCurrentChat()?.title || "Untitled chat",
+                    reason: reason.trim(),
+                    message: message.content,
+                    chatTitle: getCurrentChat()?.title || "New chat",
                     messageIndex: index,
                     reportedAt: new Date().toISOString()
                 }
@@ -921,14 +1248,23 @@ async function reportMessage(index) {
         });
 
         const data = await response.json().catch(() => ({}));
+
         if (!response.ok || !data.success) {
-            throw new Error(data.error || `Report failed (${response.status}).`);
+            throw new Error(
+                data.error ||
+                data.details ||
+                "Report could not be submitted."
+            );
         }
 
-        alert("Report sent. Thank you for the feedback!");
+        window.alert("Thanks. Your report was submitted.");
+
     } catch (error) {
         console.error("NEXA report error:", error);
-        alert("NEXA couldn't send the report. Please try again later.");
+
+        window.alert(
+            "Could not submit the report. Please try again later."
+        );
     }
 }
 
@@ -1019,37 +1355,65 @@ function sleep(ms) {
 
 async function typeMessage(content, sources = [], messageIndex = -1) {
     const row = createMessageRow("assistant");
+
     const text = document.createElement("div");
-
     text.className = "message-content";
-    const output = document.createElement("span");
-    const cursor = document.createElement("span");
 
+    const output = document.createElement("span");
+
+    const cursor = document.createElement("span");
     cursor.className = "typing-cursor";
     cursor.textContent = "▋";
 
     text.append(output, cursor);
-    row.appendChild(text);
+
+    (row.querySelector(".message-body") || row).appendChild(text);
+
     messagesContainer.appendChild(row);
 
-    for (let i = 0; i < content.length; i += CHARACTERS_PER_STEP) {
-        output.textContent += content.slice(i, i + CHARACTERS_PER_STEP);
+    for (
+        let i = 0;
+        i < content.length;
+        i += CHARACTERS_PER_STEP
+    ) {
+        output.textContent += content.slice(
+            i,
+            i + CHARACTERS_PER_STEP
+        );
+
         scrollToBottom();
 
-        const chunk = content.slice(i, i + CHARACTERS_PER_STEP);
+        const chunk = content.slice(
+            i,
+            i + CHARACTERS_PER_STEP
+        );
+
         let delay = TYPING_SPEED;
-        if (/[.!?]/.test(chunk)) delay = 35;
-        else if (/[,;:]/.test(chunk)) delay = 20;
-        else if (chunk.includes("\n")) delay = 15;
+
+        if (/[.!?]/.test(chunk)) {
+            delay = 35;
+        } else if (/[,;:]/.test(chunk)) {
+            delay = 20;
+        } else if (chunk.includes("\n")) {
+            delay = 15;
+        }
+
         await sleep(delay);
     }
 
     text.innerHTML = "";
+
     renderMarkdown(content, text);
     addSources(text, sources);
-    addMessageActions(row, "assistant", messageIndex);
+
+    addMessageActions(
+        row,
+        "assistant",
+        messageIndex
+    );
 
     scrollToBottom();
+
     return row;
 }
 
@@ -1068,45 +1432,69 @@ function getApiUrl() {
     return NEXA_API_URL;
 }
 
+// --------------------------------
+// SEND MESSAGE
+// --------------------------------
+
 async function sendMessage(message) {
     if (busy || !message.trim()) return;
 
-    if (!getApiUrl()) {
-        addMessage("assistant", "NEXA's backend URL is not configured. Please check config.js.");
+    const apiUrl = getApiUrl();
+
+    if (!apiUrl) {
+        addMessage(
+            "assistant",
+            "NEXA's backend URL is not configured. Please check config.js."
+        );
+
         return;
     }
 
-    if (!currentChatId) createChat();
+    if (!currentChatId) {
+        createChat();
+    }
 
-    conversation.push({ role: "user", content: message.trim() });
+    welcome.style.display = "none";
+
+    conversation.push({
+        role: "user",
+        content: message
+    });
+
     updateCurrentChat();
     renderMessages();
 
     input.value = "";
     input.style.height = "auto";
 
-    await generateResponse();
+    await requestAssistantResponse(message);
 }
 
-async function generateResponse() {
-    if (busy || conversation.length === 0) return;
+// --------------------------------
+// REQUEST ASSISTANT RESPONSE
+// --------------------------------
 
-    const lastMessage = conversation[conversation.length - 1];
-    if (!lastMessage || lastMessage.role !== "user") return;
+async function requestAssistantResponse(statusPrompt) {
+    if (busy) return;
 
     const apiUrl = getApiUrl();
-    if (!apiUrl) {
-        addMessage("assistant", "NEXA's backend URL is not configured. Please check config.js.");
-        return;
-    }
+
+    if (!apiUrl) return;
 
     setBusy(true);
-    const statusAnimation = startStatusAnimation(lastMessage.content);
+
+    const statusAnimation = startStatusAnimation(
+        statusPrompt || ""
+    );
 
     try {
         const response = await fetch(apiUrl, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
             body: JSON.stringify({
                 messages: conversation.map(item => ({
                     role: item.role,
@@ -1116,41 +1504,78 @@ async function generateResponse() {
         });
 
         let data;
+
         try {
             data = await response.json();
         } catch {
-            throw new Error("The server returned an invalid response.");
+            throw new Error(
+                "The server returned an invalid response."
+            );
         }
 
         if (!response.ok) {
-            const error = new Error(data.details || data.error || `Server error: ${response.status}`);
-            error.retryable = data.retryable === true || response.status === 503 || response.status === 429;
+            const error = new Error(
+                data.details ||
+                data.error ||
+                `Server error: ${response.status}`
+            );
+
+            error.retryable =
+                data.retryable === true ||
+                response.status >= 500 ||
+                response.status === 429;
+
             throw error;
         }
 
-        if (typeof data.reply !== "string" || !data.reply.trim()) {
-            throw new Error("The AI returned an empty response.");
+        if (
+            typeof data.reply !== "string" ||
+            !data.reply.trim()
+        ) {
+            throw new Error(
+                "The AI returned an empty response."
+            );
         }
 
-        const sources = Array.isArray(data.sources) ? data.sources : [];
-        conversation.push({ role: "assistant", content: data.reply, sources });
+        const sources = Array.isArray(data.sources)
+            ? data.sources
+            : [];
+
+        conversation.push({
+            role: "assistant",
+            content: data.reply,
+            sources
+        });
+
         updateCurrentChat();
 
         statusAnimation.stop();
-        await typeMessage(data.reply, sources, conversation.length - 1);
+
+        await typeMessage(
+            data.reply,
+            sources,
+            conversation.length - 1
+        );
 
     } catch (error) {
         console.error("NEXA request error:", error);
+
         statusAnimation.stop();
 
-        const message = error.retryable
-            ? "NEXA couldn't reach the AI service after automatically retrying. You can try again below.\n\n" + (error.message || "Temporary service issue.")
-            : "I couldn't complete that request.\n\n" + (error.message || "Please try again.");
+        const userIndex = conversation.length - 1;
 
-        addMessage("assistant", message, [], conversation.length - 1, true);
+        addMessage(
+            "assistant",
+            "I couldn't complete that request.\n\n" +
+            (error.message || "Please try again."),
+            [],
+            -1,
+            userIndex
+        );
 
     } finally {
         setBusy(false);
+
         if (input) input.focus();
     }
 }
@@ -1270,8 +1695,8 @@ if (newChatButton) {
 
 function initialize() {
     injectMessageActionStyles();
-    loadChats();
 
+    loadChats();
     renderHistory();
 
     let savedCurrentId = null;
@@ -1280,6 +1705,7 @@ function initialize() {
         savedCurrentId = localStorage.getItem(
             CURRENT_CHAT_KEY
         );
+
     } catch (error) {
         console.error(
             "Could not read current chat:",
